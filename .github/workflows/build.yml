@@ -10,11 +10,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip mod project and patch files
+      - name: Unzip mod project and patch for 1.21.11
         run: |
           unzip -o deathnote-fabric-1.21.11.zip
           sed -i 's/loom_version=.*/loom_version=1.17-SNAPSHOT/' gradle.properties
           python3 - << 'EOF'
+          import os, re
+
+          # 1. Fix regex escaping in DeathEntryParser.java
           p = "src/main/java/com/deathnote/logic/DeathEntryParser.java"
           lines = open(p).read().splitlines()
           for i, l in enumerate(lines):
@@ -23,6 +26,48 @@ jobs:
               if "DELAY_PATTERN =" in l:
                   lines[i] = '    private static final Pattern DELAY_PATTERN = Pattern.compile("(?i)\\\\bin\\\\s+(\\\\d+)\\\\s*(s|sec|seconds?|m|min|minutes?|t|ticks?)\\\\b");'
           open(p, "w").write("\n".join(lines) + "\n")
+
+          # 2. Replace getWorld() -> getEntityWorld() and getServer() -> getEntityWorld().getServer()
+          for dp, _, fns in os.walk("src/main/java"):
+              for fn in fns:
+                  if not fn.endswith(".java"): continue
+                  fp = os.path.join(dp, fn)
+                  txt = open(fp).read()
+                  txt = txt.replace(".getWorld()", ".getEntityWorld()")
+                  txt = txt.replace("sender.getServer()", "sender.getEntityWorld().getServer()")
+                  # 3. Replace playSoundToPlayer(...) with world.playSound(...)
+                  txt = re.sub(
+                      r'(\w+)\.playSoundToPlayer\(([^,]+),\s*([^,]+),\s*([^,]+),\s*([^)]+)\);',
+                      r'\1.getEntityWorld().playSound(null, \1.getX(), \1.getY(), \1.getZ(), \2, \3, \4, \5);',
+                      txt
+                  )
+                  open(fp, "w").write(txt)
+
+          # 4. Fix createExplosion boolean arg in DeathNoteManager.java
+          dm = "src/main/java/com/deathnote/logic/DeathNoteManager.java"
+          txt = open(dm).read()
+          txt = txt.replace(
+              "world.createExplosion(null, target.getX(), target.getY(), target.getZ(), 3.0f, WorldExplosionSourceType(), net.minecraft.world.World.ExplosionSourceType.TNT)",
+              "world.createExplosion(null, target.getX(), target.getY(), target.getZ(), 3.0f, false, net.minecraft.world.World.ExplosionSourceType.TNT)"
+          )
+          open(dm, "w").write(txt)
+
+          # 5. Fix ButtonWidget.Text shadow in CustomTextureButton.java
+          cb = "src/main/java/com/deathnote/client/gui/CustomTextureButton.java"
+          txt = open(cb).read()
+          txt = txt.replace("import net.minecraft.text.Text;\n", "")
+          txt = txt.replace("Text message,", "net.minecraft.text.Text message,")
+          open(cb, "w").write(txt)
+
+          # 6. Fix EditBoxWidget 12-arg constructor in 1.21.11
+          for gui in ["DeathNoteScreen.java", "TornPageScreen.java"]:
+              gp = f"src/main/java/com/deathnote/client/gui/{gui}"
+              txt = open(gp).read()
+              txt = txt.replace(
+                  'Text.literal("")\n        );',
+                  'Text.literal(""),\n            0xFF1A1412, false, 0xFF1A1412, false, false\n        );'
+              )
+              open(gp, "w").write(txt)
           EOF
 
       - uses: actions/setup-java@v4
