@@ -9,7 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o deathnote-fabric-1.21.11-v4.zip
+      - run: |
+          unzip -o deathnote-fabric-1.21.11-v4.zip
+          sed -i 's/protected void writeData/public void writeData/g; s/protected void readData/public void readData/g' src/main/java/com/deathnote/entity/*.java
       - uses: actions/setup-java@v4
         with:
           java-version: '21'
