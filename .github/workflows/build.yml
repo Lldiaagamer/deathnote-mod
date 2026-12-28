@@ -10,10 +10,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip mod project and update Loom
+      - name: Unzip mod project and patch files
         run: |
           unzip -o deathnote-fabric-1.21.11.zip
           sed -i 's/loom_version=.*/loom_version=1.17-SNAPSHOT/' gradle.properties
+          python3 - << 'EOF'
+          p = "src/main/java/com/deathnote/logic/DeathEntryParser.java"
+          lines = open(p).read().splitlines()
+          for i, l in enumerate(lines):
+              if "COORD_PATTERN =" in l:
+                  lines[i] = '    private static final Pattern COORD_PATTERN = Pattern.compile("(?i)(?:at|coords?:?)\\\\s*(-?\\\\d+)\\\\s+(-?\\\\d+)\\\\s+(-?\\\\d+)(?:\\\\s+r(\\\\d+(?:\\\\.\\\\d+)?))?");'
+              if "DELAY_PATTERN =" in l:
+                  lines[i] = '    private static final Pattern DELAY_PATTERN = Pattern.compile("(?i)\\\\bin\\\\s+(\\\\d+)\\\\s*(s|sec|seconds?|m|min|minutes?|t|ticks?)\\\\b");'
+          open(p, "w").write("\n".join(lines) + "\n")
+          EOF
 
       - uses: actions/setup-java@v4
         with:
