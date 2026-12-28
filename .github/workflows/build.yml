@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Unpack mod zip
-        run: unzip -o deathnote-fabric-1.21.11-v5.zip -d .
+        run: unzip -o deathnote-fabric-1.21.11-v6.zip -d .
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -31,5 +31,5 @@ jobs:
       - name: Upload built mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: deathnote-mod-v5
+          name: deathnote-mod-v6
           path: build/libs/*.jar
