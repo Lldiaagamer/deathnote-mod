@@ -10,8 +10,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip mod project
-        run: unzip -o deathnote-fabric-1.21.11.zip
+      - name: Unzip mod project and update Loom
+        run: |
+          unzip -o deathnote-fabric-1.21.11.zip
+          sed -i 's/loom_version=.*/loom_version=1.17-SNAPSHOT/' gradle.properties
 
       - uses: actions/setup-java@v4
         with:
@@ -20,7 +22,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.12'
+          gradle-version: '9.5'
 
       - name: Build Mod JAR
         run: gradle build --no-daemon
