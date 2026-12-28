@@ -58,7 +58,7 @@ jobs:
           txt = txt.replace("Text message,", "net.minecraft.text.Text message,")
           open(cb, "w").write(txt)
 
-          # 5. Use public EditBoxWidget.builder() API (verified against Yarn 1.21.11)
+          # 5. Use public EditBoxWidget.builder() API (single-line placeholder)
           dn_screen = "src/main/java/com/deathnote/client/gui/DeathNoteScreen.java"
           txt = open(dn_screen).read()
           txt = re.sub(
@@ -66,7 +66,7 @@ jobs:
               '''this.writeBox = EditBoxWidget.builder()
               .x(bookX + 36)
               .y(bookY + 34)
-              .placeholder(Text.literal("Name / UUID\\ncause: ...\\nat X Y Z\\nbiome: ...\\ndim: ...\\ndrop: all"))
+              .placeholder(Text.literal("Write target name or UUID..."))
               .textColor(0xFF1A1412)
               .build(this.textRenderer, 114, 114, Text.literal(""));''',
               txt,
@@ -81,7 +81,7 @@ jobs:
               '''this.writeBox = EditBoxWidget.builder()
               .x(bookX + 36)
               .y(bookY + 34)
-              .placeholder(Text.literal("Target name / UUID\\n(Single-use page!)"))
+              .placeholder(Text.literal("Target name or UUID (1 use)"))
               .textColor(0xFF1A1412)
               .build(this.textRenderer, 114, 122, Text.literal(""));''',
               txt,
