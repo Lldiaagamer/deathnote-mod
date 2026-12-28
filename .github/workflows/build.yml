@@ -9,101 +9,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Unzip mod project and patch for 1.21.11
-        run: |
-          unzip -o deathnote-fabric-1.21.11.zip
-          sed -i 's/loom_version=.*/loom_version=1.17-SNAPSHOT/' gradle.properties
-          python3 - << 'EOF'
-          import os, re
-
-          # 1. Fix regex escaping in DeathEntryParser.java
-          p = "src/main/java/com/deathnote/logic/DeathEntryParser.java"
-          lines = open(p).read().splitlines()
-          for i, l in enumerate(lines):
-              if "COORD_PATTERN =" in l:
-                  lines[i] = '    private static final Pattern COORD_PATTERN = Pattern.compile("(?i)(?:at|coords?:?)\\\\s*(-?\\\\d+)\\\\s+(-?\\\\d+)\\\\s+(-?\\\\d+)(?:\\\\s+r(\\\\d+(?:\\\\.\\\\d+)?))?");'
-              if "DELAY_PATTERN =" in l:
-                  lines[i] = '    private static final Pattern DELAY_PATTERN = Pattern.compile("(?i)\\\\bin\\\\s+(\\\\d+)\\\\s*(s|sec|seconds?|m|min|minutes?|t|ticks?)\\\\b");'
-          open(p, "w").write("\n".join(lines) + "\n")
-
-          # 2. Replace getWorld() -> getEntityWorld(), getServer(), and playSoundToPlayer(...)
-          for dp, _, fns in os.walk("src/main/java"):
-              for fn in fns:
-                  if not fn.endswith(".java"): continue
-                  fp = os.path.join(dp, fn)
-                  txt = open(fp).read()
-                  txt = txt.replace(".getWorld()", ".getEntityWorld()")
-                  txt = txt.replace("sender.getServer()", "sender.getEntityWorld().getServer()")
-                  txt = re.sub(
-                      r'(\w+)\.playSoundToPlayer\(([^,]+),\s*([^,]+),\s*([^,]+),\s*([^)]+)\);',
-                      r'\1.getEntityWorld().playSound(null, \1.getX(), \1.getY(), \1.getZ(), \2, \3, \4, \5);',
-                      txt
-                  )
-                  open(fp, "w").write(txt)
-
-          # 3. Fix createExplosion boolean arg in DeathNoteManager.java
-          dm = "src/main/java/com/deathnote/logic/DeathNoteManager.java"
-          txt = open(dm).read()
-          txt = txt.replace(
-              "world.createExplosion(null, target.getX(), target.getY(), target.getZ(), 3.0f, WorldExplosionSourceType(), net.minecraft.world.World.ExplosionSourceType.TNT)",
-              "world.createExplosion(null, target.getX(), target.getY(), target.getZ(), 3.0f, false, net.minecraft.world.World.ExplosionSourceType.TNT)"
-          )
-          open(dm, "w").write(txt)
-
-          # 4. Fix ButtonWidget.Text shadow in CustomTextureButton.java
-          cb = "src/main/java/com/deathnote/client/gui/CustomTextureButton.java"
-          txt = open(cb).read()
-          txt = txt.replace("import net.minecraft.text.Text;\n", "")
-          txt = txt.replace("Text message,", "net.minecraft.text.Text message,")
-          open(cb, "w").write(txt)
-
-          # 5. Use public EditBoxWidget.builder() API (single-line placeholder)
-          dn_screen = "src/main/java/com/deathnote/client/gui/DeathNoteScreen.java"
-          txt = open(dn_screen).read()
-          txt = re.sub(
-              r'this\.writeBox\s*=\s*new EditBoxWidget\([^;]+\);',
-              '''this.writeBox = EditBoxWidget.builder()
-              .x(bookX + 36)
-              .y(bookY + 34)
-              .placeholder(Text.literal("Write target name or UUID..."))
-              .textColor(0xFF1A1412)
-              .build(this.textRenderer, 114, 114, Text.literal(""));''',
-              txt,
-              flags=re.DOTALL
-          )
-          open(dn_screen, "w").write(txt)
-
-          tp_screen = "src/main/java/com/deathnote/client/gui/TornPageScreen.java"
-          txt = open(tp_screen).read()
-          txt = re.sub(
-              r'this\.writeBox\s*=\s*new EditBoxWidget\([^;]+\);',
-              '''this.writeBox = EditBoxWidget.builder()
-              .x(bookX + 36)
-              .y(bookY + 34)
-              .placeholder(Text.literal("Target name or UUID (1 use)"))
-              .textColor(0xFF1A1412)
-              .build(this.textRenderer, 114, 122, Text.literal(""));''',
-              txt,
-              flags=re.DOTALL
-          )
-          open(tp_screen, "w").write(txt)
-          EOF
-
+      - run: unzip -o deathnote-fabric-1.21.11-v2.zip
       - uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
-
-      - name: Build Mod JAR
-        run: gradle build --no-daemon
-
-      - name: Upload JAR
-        uses: actions/upload-artifact@v4
+      - run: gradle build --no-daemon
+      - uses: actions/upload-artifact@v4
         with:
-          name: deathnote-mod
+          name: deathnote-mod-v2
           path: build/libs/*.jar
