@@ -9,7 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o deathnote-fabric-1.21.11-v3.zip
+      - run: |
+          unzip -o deathnote-fabric-1.21.11-v3.zip
+          sed -i 's/net.fabricmc:fabric-api/net.fabricmc.fabric-api:fabric-api/' build.gradle
       - uses: actions/setup-java@v4
         with:
           java-version: '21'
