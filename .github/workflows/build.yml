@@ -1,4 +1,4 @@
-name: Build Death Note Mod V9 Final
+name: Build Death Note Mod V10 Final
 
 on:
   push:
@@ -17,11 +17,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Extract Death Note Mod V9 Final
+      - name: Extract Death Note Mod V10 Final
         run: |
           rm -rf mod-src
           mkdir -p mod-src
-          unzip -q deathnote-fabric-1.21.11-v9-final.zip -d mod-src
+          unzip -q deathnote-fabric-1.21.11-v10-final.zip -d mod-src
 
       - name: Set up Gradle 9.5.0
         uses: gradle/actions/setup-gradle@v4
@@ -35,5 +35,5 @@ jobs:
       - name: Upload Built JAR
         uses: actions/upload-artifact@v4
         with:
-          name: deathnote-fabric-1.21.11-v9-final
+          name: deathnote-fabric-1.21.11-v10-final
           path: mod-src/build/libs/*.jar
